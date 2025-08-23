@@ -1,13 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getErrorMessage } from "@/lib/error";
 
 type Mode = "login" | "signup" | "magic";
 
+/** Wrapper requis par Next.js autour d'un composant qui utilise useSearchParams */
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen grid place-items-center">Chargement…</div>}>
+      <LoginInner />
+    </Suspense>
+  );
+}
+
+/** Le composant réel de la page */
+function LoginInner() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,14 +29,14 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/";
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
 
-  const emailValid = useMemo(() => /\S+@\S+\.\S+/.test(email), [email]);
-  const canSubmit =
-    mode === "magic" ? emailValid : emailValid && password.length >= 8;
+  // ✅ remplace 'origin' par une variable unique utilisable en prod
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
     (typeof window !== "undefined" ? window.location.origin : "");
+
+  const emailValid = useMemo(() => /\S+@\S+\.\S+/.test(email), [email]);
+  const canSubmit = mode === "magic" ? emailValid : emailValid && password.length >= 8;
 
   // Déjà connecté ? → redirige vers next
   useEffect(() => {
@@ -36,9 +46,7 @@ export default function LoginPage() {
       if (!mounted) return;
       if (data.session?.user) router.replace(next);
     })();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, [router, next]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -54,8 +62,7 @@ export default function LoginPage() {
         router.push(next);
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
+          email, password,
           options: { emailRedirectTo: siteUrl },
         });
         if (error) throw error;
