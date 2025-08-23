@@ -6,6 +6,8 @@ import { AuthCookieSync } from "@/components/AuthCookieSync";
 export const metadata = {
   title: "FocusOne — Un projet phare",
   description: "Anti-shiny-object: 1 projet phare + 3 tâches/jour",
+  themeColor: "#0b0e14",
+  other: { "color-scheme": "dark" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
