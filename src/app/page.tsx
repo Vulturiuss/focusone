@@ -9,6 +9,7 @@ import { supaProjects, supaDaily } from "@/data/supaStore";
 import type { Project, DailyTask } from "@/data/types";
 import { todayStr, priorityScore } from "@/data/utils";
 import { profileStore, type Profile } from "@/data/profileStore";
+import { getErrorMessage } from "@/lib/error";
 
 export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -54,7 +55,6 @@ export default function Home() {
       sub.data.subscription.unsubscribe();
       mounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadProfile() {
@@ -89,26 +89,24 @@ export default function Home() {
         impact: Number(newP.impact) || 3,
         effort: Number(newP.effort) || 3,
         due: newP.due || undefined,
-        createdAt: "",
-        updatedAt: "",
-      } as any);
+      });
       setProjects((prev) => [created, ...prev]);
       setNewP({ title: "", notes: "", impact: 3, effort: 3, due: "" });
-    } catch (e: any) {
-      alert(e.message ?? "Erreur création projet");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
     }
   }
 
   async function moveTo(id: string, status: Project["status"]) {
     try {
-      const prev = projects;
       setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, status } : p)));
       await supaProjects.update(id, { status });
-    } catch (e: any) {
-      if (String(e.message).includes("Un seul projet phare")) {
+    } catch (e: unknown) {
+      const msg = getErrorMessage(e);
+      if (msg.includes("Un seul projet phare")) {
         alert("Tu as déjà un projet phare. Termine-le ou rétrograde-le d'abord.");
       } else {
-        alert(e.message ?? "Erreur mise à jour projet");
+        alert(msg);
       }
       loadProjects();
     }
@@ -118,15 +116,14 @@ export default function Home() {
     try {
       setProjects((ps) => ps.filter((p) => p.id !== id));
       await supaProjects.remove(id);
-    } catch (e: any) {
-      alert(e.message ?? "Erreur suppression projet");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
       loadProjects();
     }
   }
 
   // Daily actions
   const todays = daily;
-  const canFocusMore = focus.length < 1;
   const remaining = Math.max(0, 3 - todays.length);
 
   async function addDaily(text: string, projectId?: string) {
@@ -139,8 +136,8 @@ export default function Home() {
         date: todayStr(),
       });
       setDaily((prev) => [created, ...prev]);
-    } catch (e: any) {
-      alert(e.message ?? "Erreur création tâche");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
     }
   }
 
@@ -148,9 +145,10 @@ export default function Home() {
     try {
       setDaily((ds) => ds.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
       const cur = daily.find((t) => t.id === id);
+      if (!cur) return;
       await supaDaily.update(id, { done: !cur?.done });
-    } catch (e: any) {
-      alert(e.message ?? "Erreur mise à jour tâche");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
       loadDaily();
     }
   }
@@ -159,8 +157,8 @@ export default function Home() {
     try {
       setDaily((ds) => ds.filter((t) => t.id !== id));
       await supaDaily.remove(id);
-    } catch (e: any) {
-      alert(e.message ?? "Erreur suppression tâche");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
       loadDaily();
     }
   }
@@ -176,8 +174,8 @@ export default function Home() {
     try {
       await profileStore.update(userId, { last_review_at: now });
       setProfile((p) => (p ? { ...p, last_review_at: now } : p));
-    } catch (e: any) {
-      alert(e.message ?? "Erreur revue");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
     }
   }
 
@@ -190,8 +188,8 @@ export default function Home() {
       await supabase.from("projects").delete().eq("user_id", userId);
       setProjects([]);
       setDaily([]);
-    } catch (e: any) {
-      alert(e.message ?? "Erreur reset");
+    } catch (e: unknown) {
+      alert(getErrorMessage(e));
     }
   }
 
@@ -209,7 +207,7 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-3">
-            <SessionDebug />
+            {process.env.NODE_ENV !== "production" && <SessionDebug />}
             <SignOutButton />
 
             <button
@@ -341,7 +339,7 @@ export default function Home() {
                   </div>
 
                   <div className="mt-4">
-                    <h3 className="font-semibold">Règle des 3 (aujourd'hui)</h3>
+                    <h3 className="font-semibold">Règle des 3 (aujourd’hui)</h3>
                     <DailyThree todays={todays} add={(t) => addDaily(t, p.id)} toggle={toggleDaily} remove={removeDaily} />
                   </div>
                 </div>
@@ -350,7 +348,7 @@ export default function Home() {
 
             {focus.length === 0 && (
               <div className="border rounded-2xl p-4">
-                <h3 className="font-semibold">Règle des 3 (aujourd'hui)</h3>
+                <h3 className="font-semibold">Règle des 3 (aujourd’hui)</h3>
                 <DailyThree todays={todays} add={(t) => addDaily(t)} toggle={toggleDaily} remove={removeDaily} />
               </div>
             )}
@@ -376,7 +374,7 @@ export default function Home() {
                   </div>
                 </li>
               ))}
-              {someday.length === 0 && <p className="text-sm text-gray-500">Rien ici pour l'instant.</p>}
+              {someday.length === 0 && <p className="text-sm text-gray-500">Rien ici pour l’instant.</p>}
             </ul>
 
             <h2 className="text-xl font-semibold mt-4">Terminé ✅</h2>

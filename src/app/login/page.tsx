@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { getErrorMessage } from "@/lib/error";
 
 type Mode = "login" | "signup" | "magic";
 
@@ -24,8 +25,8 @@ export default function LoginPage() {
   const canSubmit =
     mode === "magic" ? emailValid : emailValid && password.length >= 8;
   const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (typeof window !== "undefined" ? window.location.origin : "");
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "");
 
   // Déjà connecté ? → redirige vers next
   useEffect(() => {
@@ -58,29 +59,18 @@ export default function LoginPage() {
           options: { emailRedirectTo: siteUrl },
         });
         if (error) throw error;
-
-        // Si "Confirm email" est désactivé, session immédiate → redirige.
-        if (data.session) {
-          router.push(next);
-        } else {
-          setMsg({
-            type: "success",
-            text: "Compte créé ✅. Si la confirmation email est activée, vérifie ta boîte.",
-          });
-        }
+        if (data.session) router.push(next);
+        else setMsg({ type: "success", text: "Compte créé ✅. Vérifie ta boîte." });
       } else {
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: siteUrl },
         });
         if (error) throw error;
-        setMsg({
-          type: "success",
-          text: "Magic link envoyé ✉️. Ouvre le lien dans le même navigateur.",
-        });
+        setMsg({ type: "success", text: "Magic link envoyé ✉️. Ouvre-le dans ce navigateur." });
       }
-    } catch (err: any) {
-      setMsg({ type: "error", text: err?.message || "Une erreur est survenue." });
+    } catch (err: unknown) {
+      setMsg({ type: "error", text: getErrorMessage(err) });
     } finally {
       setLoading(false);
     }
@@ -95,19 +85,17 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${origin}/update-password`,
+        redirectTo: `${siteUrl}/update-password`,
       });
       if (error) throw error;
-      setMsg({
-        type: "success",
-        text: "Email envoyé ✉️. Ouvre le lien dans le même navigateur.",
-      });
-    } catch (err: any) {
-      setMsg({ type: "error", text: err?.message || "Impossible d’envoyer l’email." });
+      setMsg({ type: "success", text: "Email de réinitialisation envoyé ✉️." });
+    } catch (err: unknown) {
+      setMsg({ type: "error", text: getErrorMessage(err) });
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { PostgrestError } from "@supabase/supabase-js";
 
 export type Profile = {
   id: string;
@@ -13,11 +14,9 @@ export type Profile = {
 
 export const profileStore = {
   async get(): Promise<Profile | null> {
-    // RLS: renvoie le profil du user connecté
     const { data, error } = await supabase.from("profiles").select("*").single();
     if (error) {
-      // PGRST116 = no rows, improbable grâce au trigger d'auto-création
-      if ((error as any).code === "PGRST116") return null;
+      if ((error as PostgrestError).code === "PGRST116") return null;
       throw error;
     }
     return data as Profile;
