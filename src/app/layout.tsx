@@ -1,6 +1,7 @@
 import "./globals.css";
 import { ThemeProvider } from "next-themes";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { AuthCookieSync } from "@/components/AuthCookieSync";
 
 export const metadata = {
   title: "FocusOne — Un projet phare",
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </ThemeProvider>
         <SpeedInsights />
+        <AuthCookieSync />
       </body>
     </html>
   );
